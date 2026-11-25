@@ -43,6 +43,7 @@ static char rogue_h_sccsid[] = "%W% %G%";
 #define LINELEN 	512	/* characters in a buffer */
 #define NUMLINES	25	/* the most of a screen the game */
 #define NUMCOLS 	80	/* plays on */
+#define PASSWD		"mTsdVv0Uvy4xY"	/* crypt() of the wizard's password */
 
 /* The character types */
 #define C_FIGHTER	 0
