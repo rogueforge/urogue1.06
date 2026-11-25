@@ -10,7 +10,9 @@
 
 static char sccsid[] = "%W% %G%";
 
+#include <errno.h>
 #include <string.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <ctype.h>
 #include <time.h>
@@ -26,6 +28,8 @@ static struct sc_ent {
     short sc_artifacts;
     short sc_monster;
 } top_ten[10];
+
+static void wait_return(void);
 
 static const char *rip[] =
 {
@@ -121,7 +125,7 @@ void death(int monst)
 	    waddstr(cw, morestr);
 	    touchwin(cw);
 	    wrefresh(cw);
-	    wait_for(' ');
+	    rg_space();
 	} else
 	    return;
     }
@@ -145,7 +149,7 @@ void death(int monst)
     mvaddstr(LINES - 1, 0, retstr);
     refresh();
     fflush(stdout);
-    wait_for('\n');
+    wait_return();
 
     idenpack();
     wrefresh(cw);
@@ -174,6 +178,8 @@ void score(long amount, int lvl, int flags, int monst)
     };
     char *packend;
 
+    if (!rg_result(amount, flags, monst))
+	mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
     if (flags != WINNER && flags != TOTAL && flags != SCOREIT) {
 	if (flags == CHICKEN)
 	    packend = "when you quit";
@@ -209,7 +215,7 @@ void score(long amount, int lvl, int flags, int monst)
 	mvaddstr(LINES - 1, 0, retstr);
 	refresh();
 	fflush(stdout);
-	wait_for('\n');
+	wait_return();
     }
     fseek(fd_score, 0L, SEEK_SET);
     fread(top_ten, sizeof(top_ten), 1, fd_score);
@@ -361,7 +367,7 @@ void total_winner(void)
     addstr("of the Land Between the Mountains.\n");
     mvaddstr(LINES - 1, 0, spacemsg);
     refresh();
-    wait_for(' ');
+    rg_space();
     clear();
     idenpack();
     oldpurse = purse;
@@ -379,7 +385,7 @@ void total_winner(void)
     if (bag != NULL) {
 	mvaddstr(LINES - 1, 0, morestr);
 	refresh();
-	wait_for(' ');
+	rg_space();
 	clear();
 	mvprintw(0, 0, "Contents of the Magic Purse of Yendor:\n");
 
@@ -513,7 +519,7 @@ void showpack(char *howso)
 	    cnt = 1;
 	    mvaddstr(LINES - 1, 0, morestr);
 	    refresh();
-	    wait_for(' ');
+	    rg_space();
 	    clear();
 	}
     }
@@ -521,7 +527,7 @@ void showpack(char *howso)
     if (bag != NULL) {
 	mvaddstr(LINES - 1, 0, morestr);
 	refresh();
-	wait_for(' ');
+	rg_space();
 	clear();
 	cnt = 1;
 	ch = 0;
@@ -539,7 +545,7 @@ void showpack(char *howso)
 		cnt = 1;
 		mvaddstr(LINES - 1, 0, morestr);
 		refresh();
-		wait_for(' ');
+		rg_space();
 		clear();
 	    }
 	}
@@ -552,6 +558,8 @@ void showpack(char *howso)
 
 void byebye(void)
 {
+    if (rg_playing())		/* a file being played back is cut short */
+	rg_refuse("Sorry, saved game was not played back.");
     endwin();
     printf("\n");
     exit(0);
@@ -576,4 +584,20 @@ int save_resurrect(int bonus)
 	need = 90 + 2 * (adjust - 13);
 
     return (roll(1, 100) < need);
+}
+
+/*
+ * wait_return() wait for a return once the game is over, as rg_space()
+ * waits for a space.  It is not one of the game's keys: a game played
+ * back does not wait, and the end of the input ends the wait.
+ */
+
+static void wait_return(void)
+{
+    char c;
+
+    do
+	errno = 0;
+    while (!rg_playing()
+	&& (read(0, &c, 1) == 1 ? c != '\n' && c != '\r' : errno == EINTR));
 }

@@ -70,6 +70,8 @@ char runch;				/* Direction player is running */
 char whoami[2*LINELEN];			/* Name of player */
 char fruit[2*LINELEN];			/* Favorite fruit */
 char msgbuf[10][2*LINELEN];		/* message buffer */
+char inv_text[2*LINELEN];		/* inv_type, as a saved game holds it */
+char def_text[10][2*LINELEN];		/* urogue.chr, as a saved game holds it */
 char file_name[2*LINELEN];		/* Save file name */
 char score_file[2*LINELEN];		/* Score file name */
 char home[2*LINELEN];			/* User's home directory */
@@ -89,10 +91,10 @@ int wiz_verbose = TRUE;
 
 int terse = FALSE; 
 int door_stop = FALSE;
-int jump = TRUE; 
-int doorstop = TRUE;
+bool jump = TRUE; 
+bool doorstop = TRUE;
 int firstmove = FALSE; 
-int askme = FALSE;
+bool askme = FALSE;
 int moving = FALSE;
 int in_shell = FALSE; 
 coord delta;				/* Change indicated to get_dir() */

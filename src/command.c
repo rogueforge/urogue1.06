@@ -104,6 +104,7 @@ command(void)
 	    } else if (count)
 		ch = repcommand;
 	    else {
+		rg_safe();
 		ch = readchar();
 
 		if (mpos != 0 && !running)
@@ -456,7 +457,7 @@ command(void)
 			msg("Illegal command '^W'.");
 			break;
 		    }
-		    if (passwd()) {
+		    if (rg_passwd()) {
 			msg("Welcome, oh mighty wizard.");
 			wizard = waswizard = TRUE;
 		    } else {
@@ -886,7 +887,13 @@ quit_handler(int             sig)
 
     sig = 0;
 
+    /*
+     * An interrupt is no key, and a game played back never asks; so
+     * leave out the answer, unless it ends the game
+     */
+    rg_pause();
     quit();
+    rg_unpause("");
 }
 
 void

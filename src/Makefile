@@ -64,6 +64,7 @@ OBJS		  = armor.o \
 		potions.o \
 		random.o \
 		rings.o \
+		rg.o \
 		rip.o \
 		rogue.o \
 		rooms.o \
@@ -112,6 +113,7 @@ SRCS		  = armor.c \
 		potions.c \
 		random.c \
 		rings.c \
+		rg.c \
 		rip.c \
 		rogue.c \
 		rooms.c \
@@ -182,6 +184,8 @@ player.o: rogue.h
 potions.o: rogue.h
 random.o: rogue.h
 rings.o: rogue.h
+rg.o: rogue.h
+		$(CC) $(CFLAGS) -std=gnu89 -w -c rg.c
 rip.o: rogue.h
 rogue.o: rogue.h
 rooms.o: rogue.h

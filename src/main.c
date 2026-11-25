@@ -42,6 +42,14 @@ int main(int argc, char *argv[])
     int rflag;
     char *nm;
     float scale;
+    static const char *funfruit[] =
+    {
+     "candleberry", "caprifig", "dewberry", "elderberry",
+     "gooseberry", "guanabana", "hagberry", "ilama", "imbu",
+     "jaboticaba", "jujube", "litchi", "mombin", "pitanga",
+     "prickly pear", "rambutan", "sapodilla", "soursop",
+     "sweetsop", "whortleberry"
+    };
 
     for (x = 1; x < argc; x++) {
 	if (argv[x][0] != '-')
@@ -87,33 +95,6 @@ int main(int argc, char *argv[])
     else
 	strcpy(whoami, "anonymous");
 
-    lowtime = time(&now);
-
-    seed = getenv("SEED");
-
-    if (seed != NULL && atoi(seed) > 0)
-	dnum = atoi(seed);
-    else
-	dnum = lowtime;
-
-    ur_srandom(dnum);
-
-    if (env == NULL || fruit[0] == '\0') {
-	static const char *funfruit[] =
-	{
-	 "candleberry", "caprifig", "dewberry", "elderberry",
-	 "gooseberry", "guanabana", "hagberry", "ilama", "imbu",
-	 "jaboticaba", "jujube", "litchi", "mombin", "pitanga",
-	 "prickly pear", "rambutan", "sapodilla", "soursop",
-	 "sweetsop", "whortleberry"
-	};
-	strcpy(fruit, funfruit[rnd(sizeof(funfruit) / sizeof(funfruit[0]))]);
-    }
-
-    /* put a copy of fruit in the right place */
-
-    fd_data[1].mi_name = strdup(fruit);	/* NOT ANSI C, fix later */
-
     /* print scores */
 
     if (prscore) {
@@ -128,6 +109,57 @@ int main(int argc, char *argv[])
 	printf("UltraRogue Version %s.\n", release);
 	exit(0);
     }
+
+    /*
+     * A saved game is restored before the dungeon is begun: it gives
+     * the game its dungeon number, options and names, and the size of
+     * the screen it was played on.
+     */
+
+    if (argc == 2 && argv[1][0] != '\0' && !restore(argv[1]))
+	exit(1);
+
+    lowtime = time(&now);
+
+    seed = getenv("SEED");
+
+    if (rg_playing())
+	seed = NULL;
+    else if (seed != NULL && atoi(seed) > 0)
+	dnum = atoi(seed);
+    else
+	dnum = lowtime;
+
+    ur_srandom(dnum);
+
+    /*
+     * The fruit is chosen by chance, if there is none.  A game played
+     * back has the fruit it had, but takes the same chance, so as to
+     * go on as it did.
+     */
+
+    x = rnd(sizeof(funfruit) / sizeof(funfruit[0]));
+
+    if (!rg_playing() && (env == NULL || fruit[0] == '\0'))
+	strcpy(fruit, funfruit[x]);
+
+    /* put a copy of fruit in the right place */
+
+    fd_data[1].mi_name = strdup(fruit);	/* NOT ANSI C, fix later */
+
+    /*
+     * The style of the inventories is kept in a saved game as text, as
+     * one of its names.
+     */
+
+    if (!rg_playing())
+	sprintf(inv_text, "%d", inv_type);
+    else if (strlen(inv_text) != 1 || inv_text[0] < '0' + INV_SLOW
+	     || inv_text[0] > '0' + INV_CLEAR || char_type == C_MONSTER) {
+	printf("Sorry, saved game is damaged.\n");
+	exit(1);
+    } else
+	inv_type = inv_text[0] - '0';
 
     if (wizard || seed != NULL)
 	printf("Hello %s, welcome to dungeon #%d", whoami, dnum);
@@ -186,10 +218,6 @@ int main(int argc, char *argv[])
     mw = newwin(LINES, COLS, 0, 0);
     hw = newwin(LINES, COLS, 0, 0);
 
-    if (argc == 2 && argv[1][0] != '\0' && !restore(argv[1]))
-	/* Note: restore returns on error only */
-	exit(1);
-
     waswizard = wizard;		/* set wizard flags */
 
     init_player();		/* look up things and outfit pack */
@@ -236,6 +264,8 @@ int main(int argc, char *argv[])
 
 void fatal(char *s)
 {
+    if (rg_playing())		/* a file being played back is cut short */
+	rg_refuse("Sorry, saved game was not played back.");
     clear();
     move(LINES - 2, 0);
     printw("%s", s);

@@ -13,6 +13,18 @@ static char rogue_h_sccsid[] = "%W% %G%";
 #include <stdio.h>
 #include <stdarg.h>
 #include <curses.h>
+#include <sys/types.h>
+
+/*
+ * While a saved game is played back, nothing is drawn: see rg.c
+ */
+#undef refresh
+#define refresh()	rg_wrefresh(stdscr)
+#define wrefresh(win)	rg_wrefresh(win)
+#undef erasechar
+#define erasechar()	rg_erasechar()
+#undef killchar
+#define killchar()	rg_killchar()
 
 #define SHOTPENALTY 2		/* In line of sight of missile */
 #define DOORPENALTY 1		/* Moving out of current room */
@@ -1368,6 +1380,7 @@ typedef union {
   void      *varg;
   char      *str;
   int      *iarg;
+  bool     *barg;
 }        opt_arg;
 
 struct optstruct {
@@ -1555,13 +1568,13 @@ extern int wiz_verbose;			/*True if show debug messages */
 extern int after;			/*True if we want after daemons */
 extern int fight_flush;			/*True if toilet input */
 extern int terse;			/*True if we should be short */
-extern int doorstop;			/*Stop running when we pass a door */
-extern int jump;			/*Show running as series of jumps */
+extern bool doorstop;			/*Stop running when we pass a door */
+extern bool jump;			/*Show running as series of jumps */
 extern int door_stop;			/*Current status of doorstop */
 extern int firstmove;			/*First move after setting door_stop */
 extern int waswizard;			/*Was a wizard sometime */
 extern int canwizard;			/*Will be permitted to do this */
-extern int askme;			/*Ask about unidentified things */
+extern bool askme;			/*Ask about unidentified things */
 extern int moving;			/*move using 'm' command */
 extern int inv_type;			/*Inven style. Bool so options works */
 extern char take;			/*Thing the rogue is taking */
@@ -1571,6 +1584,8 @@ extern char runch;			/*Direction player is running */
 extern char whoami[];			/*Name of player */
 extern char fruit[];			/*Favorite fruit */
 extern char msgbuf[10][2*LINELEN];	/*message buffer */
+extern char inv_text[];			/* inv_type, as a saved game holds it */
+extern char def_text[][2 * LINELEN];	/* urogue.chr, as a saved game holds it */
 extern char file_name[];		/*Save file name */
 extern char score_file[];		/*Score file name */
 extern struct room *oldrp;		/*Roomin(&oldpos) */
@@ -1587,8 +1602,33 @@ extern int rnd_room(void);
 /*save.c */
 
 extern int restore(char *file);
-extern int save_game(void);
-extern void save_file(FILE *savefd);
+extern bool save_game(void);
+extern int save_it(void);
+extern int save_file(FILE *savefd);
+extern void auto_save(void);
+extern int encwrite(char *start, long size, int outfd);
+extern int encread(char *start, long size, int infd);
+
+/* rg.c */
+
+extern int rg_replay(char *cp);
+extern int rg_key(int c);
+extern int rg_safe(void);
+extern int rg_refuse(char *why);
+extern int rg_playing(void);
+extern int rg_fresh(void);
+extern int rg_checking(void);
+extern int rg_pause(void);
+extern int rg_unpause(char *keys);
+extern int rg_passwd(void);
+extern int rg_erasechar(void);
+extern int rg_killchar(void);
+extern int rg_save(int f);
+extern int rg_load(int inf, long size);
+extern int rg_play(char *file, int inf, time_t mtime);
+extern int rg_result(long amount, int flags, int monst);
+extern int rg_space(void);
+extern int rg_wrefresh(WINDOW *win);
 
 /*scrolls.c */
 

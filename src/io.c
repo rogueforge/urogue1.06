@@ -11,6 +11,8 @@ static char sccsid[] = "%W% %G%";
 #include <string.h>
 #include <ctype.h>
 #include <stdarg.h>
+#include <errno.h>
+#include <fcntl.h>
 #include "rogue.h"
 
 char prbuf[2 * LINELEN];		/* Buffer for sprintfs			*/
@@ -118,11 +120,31 @@ void doadd(const char *fmt, va_list ap)
 
 char readchar(void)
 {
-    int c;
+    int c, cnt = 0;
+    char k;
+
+    if (rg_replay(&k))
+	return (k & 0177);
+    /*
+     * A game given back from a file was drawn from cw alone.  getch()
+     * would draw stdscr as well, which nothing showed as the keys were
+     * played back.
+     */
+    if (rg_fresh())
+	untouchwin(stdscr);
 
     fflush(stdout);
     noecho();
-    c = getch();
+
+    for (errno = 0; (c = getch()) == ERR; errno = 0)
+	if (errno == EINTR)
+	    continue;
+	else if (cnt++ > 100)	/* input has ended */
+	    auto_save();
+	else if (errno == EAGAIN)   /* a terminal left not to wait */
+	    fcntl(0, F_SETFL, fcntl(0, F_GETFL, 0) & ~O_NONBLOCK);
+
+    rg_key(c & 0177);
     return (c & 0177);
 }
 
