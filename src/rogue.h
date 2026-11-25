@@ -385,7 +385,7 @@ static char rogue_h_sccsid[] = "%W% %G%";
 
 /* on - check if a monster flag is on */
 #define on(th, flag) \
-		((th).t_flags[(flag >> FLAGSHIFT) & FLAGINDEX] & ((flag << 4) & 0xffffffffUL))
+		(((th).t_flags[(flag >> FLAGSHIFT) & FLAGINDEX] & ((flag << 4) & 0xffffffffUL)) != 0)
 
 /* off - check if a monster flag is off */
 #define off(th, flag) \
