@@ -334,6 +334,17 @@ void score(long amount, int lvl, int flags, int monst)
     signal(SIGHUP, SIG_IGN);    /* the score is still to be kept */
     end_on_term();
 
+    /*
+     * Hold back a hangup or a terminate until the table is written:
+     * one that came while the lock is waited for would cut the wait
+     * short, and enough of them would end it with no score
+     */
+
+    sigemptyset(&set);
+    sigaddset(&set, SIGHUP);
+    sigaddset(&set, SIGTERM);
+    sigprocmask(SIG_BLOCK, &set, &oset);
+
     if (!rg_result(amount, flags, monst))
 	mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
 
@@ -345,6 +356,7 @@ void score(long amount, int lvl, int flags, int monst)
     /* Open file and read list */
 
     if (fd_score == NULL) {	/* no score file: nothing to say */
+	sigprocmask(SIG_SETMASK, &oset, NULL);
 	end_pack(flags);
 	return;
     }
@@ -441,7 +453,7 @@ void score(long amount, int lvl, int flags, int monst)
     sigaddset(&set, SIGHUP);
     sigaddset(&set, SIGTERM);
     sigaddset(&set, SIGQUIT);
-    sigprocmask(SIG_BLOCK, &set, &oset);
+    sigprocmask(SIG_BLOCK, &set, NULL);
 
     if (sc2 != NULL &&
 	!(getrlimit(RLIMIT_FSIZE, &lim) == 0 && lim.rlim_cur < sizeof(top_ten))) {
