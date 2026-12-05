@@ -76,8 +76,9 @@ static void end_term(int sig)
 
 /*
  * end_on_term() from here on, let a SIGTERM end the game's waits
- * instead of the game, and let a SIGHUP end neither.  It is called by
- * everything that ends a game, before the first wait for the player.
+ * instead of the game, and let a SIGHUP, an interrupt or a quit end
+ * neither.  It is called by everything that ends a game, before the
+ * first wait for the player.
  */
 
 static void end_on_term(void)
@@ -94,6 +95,8 @@ static void end_on_term(void)
     sigemptyset(&sa.sa_mask);
     sigaction(SIGTERM, &sa, NULL);
     signal(SIGHUP, SIG_IGN);	/* the score is still to be kept */
+    signal(SIGINT, SIG_IGN);
+    signal(SIGQUIT, SIG_IGN);
 }
 
 /*
