@@ -1269,8 +1269,8 @@ roll_em(struct thing * att_er, struct thing * def_er, struct object * weap, int 
 		 player.t_ctype == C_NINJA ||
 		 player.t_ctype == C_ASSASIN)
 		&& off(player, ISBLIND)
-		&& (wield_ok(&player, my_weapon, NOMESSAGE))
-		&& (wear_ok(&player, cur_armor, NOMESSAGE))) {
+		&& (my_weapon == NULL || wield_ok(&player, my_weapon, NOMESSAGE))
+		&& (cur_armor == NULL || wear_ok(&player, cur_armor, NOMESSAGE))) {
 		damage *= (pstats.s_lvl / 4 + 2);
 
 		msg("You backstabbed the %s %d times!",
