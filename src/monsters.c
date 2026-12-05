@@ -92,7 +92,7 @@ struct linked_list *summon_monster(short type, int familiar, int print_message)
 		    fpack->l_prev = item;
 		}
 	    }
-	    fpack = NULL;
+	    fp->t_pack = NULL;
 	    item = fam_ptr;
 	    fam_ptr = NULL;
 	    killed(NULL, item, NOMESSAGE, NOPOINTS);
