@@ -17,6 +17,7 @@ static char sccsid[] = "%W% %G%";
 void wear(void)
 {
     struct object *obj;
+    struct linked_list *item;
 
     if (cur_armor != NULL) {
 	msg("You are already wearing some.");
@@ -31,6 +32,13 @@ void wear(void)
 
     wear_ok(&player, obj, MESSAGE);
     waste_time();
+
+    for (item = pack; item != NULL && OBJPTR(item) != obj; item = next(item))
+	continue;
+
+    if (item == NULL)
+	return;
+
     cur_armor = obj;
     obj->o_flags |= ISKNOW;
     msg("You are now wearing %s.", inv_name(obj, TRUE));
