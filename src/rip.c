@@ -112,11 +112,12 @@ void death(int monst)
 
     if (is_wearing(R_RESURRECT) || rnd(wizard ? 3 : 67) == 0) {
 	int die = TRUE;
+	char *why = NULL;
 
 	if (resurrect-- == 0)
-	    msg("You've run out of lives.");
+	    why = "You've run out of lives.";
 	else if (!save_resurrect(ring_value(R_RESURRECT)))
-	    msg("Your attempt to return from the grave fails.");
+	    why = "Your attempt to return from the grave fails.";
 	else {
 	    struct linked_list *item;
 	    struct linked_list *next_item;
@@ -181,7 +182,15 @@ void death(int monst)
 	}
 
 	if (die) {
-	    end_on_term();
+	    end_on_term();	/* before any wait: he is not coming back */
+	    if (mpos) {		/* the message that is up is read first */
+		wmove(cw, 0, mpos);
+		waddstr(cw, morestr);
+		wrefresh(cw);
+		rg_space();
+		mpos = 0;
+	    }
+	    msg("%s", why);
 	    wmove(cw, mpos, 0);
 	    waddstr(cw, morestr);
 	    touchwin(cw);
