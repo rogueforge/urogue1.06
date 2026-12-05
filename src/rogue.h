@@ -1537,6 +1537,7 @@ extern unsigned long purse;		/*How much gold the rogue has */
 extern int line_cnt;			/*Counter for inventory style */
 extern int newpage;
 extern int resurrect;			/*resurrection counter */
+extern int term_seen;			/* SIGTERM came as the game ended */
 extern int foodlev;			/*how fast he eats food */
 extern int see_dist;			/*(how far he can see)^2 */
 extern int level;			/*What level rogue is on */

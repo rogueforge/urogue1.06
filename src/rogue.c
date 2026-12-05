@@ -59,6 +59,7 @@ int picked_artifact = 0;
 int msg_index = 0;
 int luck = 0;
 int resurrect = 0;
+int term_seen = FALSE;			/* SIGTERM came as the game ended */
 int inv_type = INV_CLEAR;		/* Overwrite style of inventory */
 int fam_type = 0;			/* The type of familiar */
 int mons_summoned = 0;			/* Number of summoned monsters */
