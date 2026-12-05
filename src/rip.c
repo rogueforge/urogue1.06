@@ -33,7 +33,7 @@ static struct sc_ent {
 } top_ten[10];
 
 static void wait_return(void);
-static void hold_sc(int fd);
+static int hold_sc(int fd);
 
 static const char *rip[] =
 {
@@ -185,11 +185,11 @@ void death(int monst)
     hold_sc()
 	Lock the score file while the table is read and written back.
 	The lock goes when the file is closed.  Anyone who can read the
-	file can hold a lock on it too, so try for a few seconds and
-	then go on without one.
+	file can hold a lock on it too, so try for ten seconds and
+	then give up: return FALSE if the lock was not had.
 */
 
-static void hold_sc(int fd) {
+static int hold_sc(int fd) {
     struct flock fl;
     int tries;
 
@@ -198,12 +198,13 @@ static void hold_sc(int fd) {
     fl.l_start = 0;
     fl.l_len = 0;
 
-    for (tries = 0; tries < 6; tries++) {
-	if (fcntl(fd, F_SETLK, &fl) == 0)
-	    return;
+    for (tries = 0; fcntl(fd, F_SETLK, &fl) < 0; tries++) {
+	if (tries == 10)
+	    return (FALSE);
 
 	sleep(1);
     }
+    return (TRUE);
 }
 
 void score(long amount, int lvl, int flags, int monst)
@@ -222,7 +223,8 @@ void score(long amount, int lvl, int flags, int monst)
      "a total winner"
     };
     char *packend;
-    int unread;
+    int unread, locked = TRUE;
+    char *why = "could not be read";
 
     signal(SIGHUP, SIG_IGN);    /* the score is still to be kept */
 
@@ -266,11 +268,15 @@ void score(long amount, int lvl, int flags, int monst)
 	wait_return();
     }
     if (!waswizard && flags != SCOREIT)
-	hold_sc(fileno(fd_score));
+	locked = hold_sc(fileno(fd_score));
 
     fseek(fd_score, 0L, SEEK_SET);
     i = fread(top_ten, 1, sizeof(top_ten), fd_score);
     unread = ferror(fd_score);		/* a table not read is not written */
+    if (!locked && !unread) {		/* nor is one another game holds */
+	unread = TRUE;
+	why = "was kept locked";
+    }
 
     /*
      * Keep the entries read whole that hold a score, one of the four
@@ -359,7 +365,7 @@ void score(long amount, int lvl, int flags, int monst)
     /* Print the list */
 
     if (unread)
-	printf("\nThe score file could not be read, and %s.\n",
+	printf("\nThe score file %s, and %s.\n", why,
 	       waswizard ? "is left as it is" : "this score is not in it");
     printf("\nTop Ten Adventurers:\n%4s %15s %10s %s\n", "Rank", "Score", "Gold", "Name");
 
