@@ -35,6 +35,8 @@ static struct sc_ent {
 
 static void wait_return(void);
 static void end_on_term(void);
+static void end_pack(int flags);
+static unsigned long pack_worth(void);
 static int hold_sc(int fd);
 
 static const char *rip[] =
@@ -218,14 +220,6 @@ void death(int monst)
     mvaddstr(17, 28 - ((strlen(killer) + 1) / 2), killer);
     mvaddstr(18, 26, (sprintf(prbuf, "%4d", 1900 + lt->tm_year), prbuf));
     move(LINES - 1, 0);
-
-    mvaddstr(LINES - 1, 0, retstr);
-    refresh();
-    fflush(stdout);
-    wait_return();
-
-    idenpack();
-    wrefresh(cw);
     refresh();
 
     if (in_flight != NULL)	/* what killed him is still in the air */
@@ -233,6 +227,61 @@ void death(int monst)
 
     score((long) pstats.s_exp, pstats.s_lvl, KILLED, monst);
     byebye();
+}
+
+/*
+ * end_pack() wait for a return under the tombstone of a hero who died,
+ * and show the pack of a hero who died or quit
+ */
+
+static void end_pack(int flags)
+{
+    char *packend;
+
+    if (flags == KILLED) {
+	mvaddstr(LINES - 1, 0, retstr);
+	refresh();
+	fflush(stdout);
+	wait_return();
+
+	idenpack();
+	wrefresh(cw);
+	refresh();
+    }
+    if (flags != WINNER && flags != TOTAL && flags != SCOREIT) {
+	if (flags == CHICKEN)
+	    packend = "when you quit";
+	else
+	    packend = "at your untimely demise";
+
+	noecho();
+	nl();
+	refresh();
+	showpack(packend);
+    }
+}
+
+/*
+ * pack_worth() what showpack() will sell the pack of a hero who died
+ * or quit for, and add to the purse: the score is written before
+ */
+
+static unsigned long pack_worth(void)
+{
+    struct linked_list *item, *bag = NULL;
+    struct object *obj;
+    unsigned long worth = 0;
+
+    for (item = pack; item != NULL; item = next(item)) {
+	obj = OBJPTR(item);
+	worth += (unsigned int) get_worth(obj);
+	if (obj->o_type == ARTIFACT && obj->o_which == TR_PURSE)
+	    bag = obj->o_bag;
+    }
+    for (item = bag; item != NULL; item = next(item))
+	worth += (unsigned int) get_worth(OBJPTR(item));
+
+    return (worth + (int) purse);
 }
 
 /*
@@ -279,7 +328,6 @@ void score(long amount, int lvl, int flags, int monst)
      "a winner",
      "a total winner"
     };
-    char *packend;
     int unread, locked = TRUE;
     char *why = "could not be read";
 
@@ -288,21 +336,16 @@ void score(long amount, int lvl, int flags, int monst)
 
     if (!rg_result(amount, flags, monst))
 	mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
-    if (flags != WINNER && flags != TOTAL && flags != SCOREIT) {
-	if (flags == CHICKEN)
-	    packend = "when you quit";
-	else
-	    packend = "at your untimely demise";
 
-	noecho();
-	nl();
-	refresh();
-	showpack(packend);
-    }
+    /*
+     * The score is put in the table before the player is waited for,
+     * under the tombstone, the pack and the last screen
+     */
 
     /* Open file and read list */
 
     if (fd_score == NULL) {
+	end_pack(flags);
 	printf("No score file opened\n");
 	return;
     }
@@ -319,12 +362,6 @@ void score(long amount, int lvl, int flags, int monst)
 	scp->sc_artifacts = 0;
     }
 
-    if (flags != SCOREIT) {
-	mvaddstr(LINES - 1, 0, retstr);
-	refresh();
-	fflush(stdout);
-	wait_return();
-    }
     if (!waswizard && flags != SCOREIT)
 	locked = hold_sc(fileno(fd_score));
 
@@ -374,7 +411,10 @@ void score(long amount, int lvl, int flags, int monst)
 		sc2--;
 	    }
 	    scp->sc_lvl = lvl;
-	    scp->sc_gold = purse;
+	    if (flags != WINNER && flags != TOTAL)
+		scp->sc_gold = pack_worth();	/* as showpack() will have it */
+	    else
+		scp->sc_gold = purse;
 	    scp->sc_score = amount;
 	    sprintf(buf, "%.*s, %s", (int) sizeof(scp->sc_name) - 20, whoami,
 		    which_class(player.t_ctype));
@@ -415,7 +455,12 @@ void score(long amount, int lvl, int flags, int monst)
     fd_score = NULL;
     sigprocmask(SIG_SETMASK, &oset, NULL);
 
+    end_pack(flags);
     if (flags != SCOREIT) {
+	mvaddstr(LINES - 1, 0, retstr);
+	refresh();
+	fflush(stdout);
+	wait_return();
 	clear();
 	refresh();
 	endwin();
