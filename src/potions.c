@@ -995,11 +995,13 @@ lower_level(int             who)
 	break;
     }
 
-    fewer = max(1, roll(1, 16 - nsides) + int_wis_bonus());
+    fewer = (int) roll(1, 16 - nsides) + int_wis_bonus();
+    fewer = max(1, fewer);
     pstats.s_power -= fewer;
     max_stats.s_power -= fewer;
 
-    fewer = max(1, roll(1, nsides) + const_bonus());
+    fewer = (int) roll(1, nsides) + const_bonus();
+    fewer = max(1, fewer);
     pstats.s_hpt -= fewer;
     max_stats.s_hpt -= fewer;
 
