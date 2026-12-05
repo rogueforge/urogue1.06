@@ -805,7 +805,7 @@ int save_resurrect(int bonus)
     else
 	need = 90 + 2 * (adjust - 13);
 
-    return (roll(1, 100) < need);
+    return ((int) roll(1, 100) < need);
 }
 
 /*
