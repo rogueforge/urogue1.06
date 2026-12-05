@@ -344,9 +344,8 @@ void score(long amount, int lvl, int flags, int monst)
 
     /* Open file and read list */
 
-    if (fd_score == NULL) {
+    if (fd_score == NULL) {	/* no score file: nothing to say */
 	end_pack(flags);
-	printf("No score file opened\n");
 	return;
     }
 
