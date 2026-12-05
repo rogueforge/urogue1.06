@@ -32,7 +32,8 @@ struct linked_list *summon_monster(short type, int familiar, int print_message)
     if (type == 0) {		/* Random monster modified by level */
 	int ndice = min(pstats.s_lvl, (nummonst - NUMSUMMON) / 8);
 
-	monster = min(nummonst, roll(ndice, pstats.s_charisma));
+	monster = roll(ndice, pstats.s_charisma);
+	monster = min(nummonst, monster);
 
 	/* if a familiar exists, and it is higher in level, make it again */
 	if (fam_ptr != NULL) {
