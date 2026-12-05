@@ -124,12 +124,12 @@ char readchar(void)
     if (rg_replay(&k))
 	return (k & 0177);
     /*
-     * A game given back from a file was drawn from cw alone.  getch()
-     * would draw stdscr as well, which nothing showed as the keys were
-     * played back.
+     * getch() reads through stdscr, and draws whatever has changed in
+     * it first.  stdscr is the level as it is, which the player is not
+     * shown: what the player sees is in cw, and the screens that do use
+     * stdscr draw it themselves.  So never let getch() draw it.
      */
-    if (rg_fresh())
-	untouchwin(stdscr);
+    untouchwin(stdscr);
 
     fflush(stdout);
     noecho();
