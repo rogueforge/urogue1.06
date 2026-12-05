@@ -168,7 +168,8 @@ void death(int monst)
 		    add_obj(item, obj->o_pos.y, obj->o_pos.x);
 		}
 		pstats.s_hpt = pstats.s_const;
-		pstats.s_const = max(pstats.s_const - roll(2, 2), 3);
+		pstats.s_const -= roll(2, 2);
+		pstats.s_const = max(pstats.s_const, 3);
 	    }
 
 	    chg_str(roll(1, 4), TRUE, FALSE);
